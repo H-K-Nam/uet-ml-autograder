@@ -1,13 +1,25 @@
 """Command Line Interface for UET ML Autograder."""
-import sys
+import json
+import re
 import shutil
+import sys
 import tempfile
+import time
 from pathlib import Path
+from typing import Optional, Tuple
 import click
 
 from src.extractor import extract_code_from_notebook
 from src.evaluator import generate_runner_code
 from src.sandbox import DockerSandbox
+
+
+def _parse_score(stdout: str) -> Tuple[Optional[float], Optional[float]]:
+    """Extract score and max_score from 'Final Score: X/Y' in test output."""
+    match = re.search(r"Final Score:\s*([0-9]+(?:\.[0-9]+)?)\s*/\s*([0-9]+(?:\.[0-9]+)?)", stdout)
+    if match:
+        return float(match.group(1)), float(match.group(2))
+    return None, None
 
 
 @click.command()
@@ -38,10 +50,34 @@ from src.sandbox import DockerSandbox
     type=int,
     help="Execution timeout in seconds (default 30s).",
 )
-def main(submission: Path, assignment: Path, local: bool, timeout: int):
+@click.option(
+    "--format",
+    "output_format",
+    type=click.Choice(["text", "json"], case_sensitive=False),
+    default="text",
+    help="Output format for grading report (text or json).",
+)
+@click.option(
+    "--output",
+    "-o",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="Optional path to write structured JSON report.",
+)
+def main(
+    submission: Path,
+    assignment: Path,
+    local: bool,
+    timeout: int,
+    output_format: str,
+    output: Optional[Path],
+):
     """Grade a Machine Learning submission against assignment test suite."""
-    click.echo(f"=== Grading Submission: {submission.name} ===")
-    click.echo(f"Assignment Directory: {assignment}")
+    is_json = output_format.lower() == "json"
+
+    if not is_json:
+        click.echo(f"=== Grading Submission: {submission.name} ===")
+        click.echo(f"Assignment Directory: {assignment}")
 
     # 1. Extract student code
     if submission.suffix == ".ipynb":
@@ -76,12 +112,16 @@ def main(submission: Path, assignment: Path, local: bool, timeout: int):
         # 5. Execute
         is_timeout = False
         oom = False
+        start_time = time.perf_counter()
+
         if local:
-            click.echo("Running in local mode (subprocess)...")
+            if not is_json:
+                click.echo("Running in local mode (subprocess)...")
             import subprocess
             try:
                 proc = subprocess.run(
                     [sys.executable, str(runner_path)],
+                    cwd=str(temp_dir),
                     capture_output=True,
                     text=True,
                     timeout=timeout,
@@ -95,7 +135,8 @@ def main(submission: Path, assignment: Path, local: bool, timeout: int):
                 exit_code = -1
                 is_timeout = True
         else:
-            click.echo("Running in Docker sandbox...")
+            if not is_json:
+                click.echo("Running in Docker sandbox...")
             sandbox = DockerSandbox(timeout_seconds=timeout)
             result = sandbox.run_grading(temp_dir, runner_script="runner.py")
             stdout = result.stdout
@@ -104,26 +145,58 @@ def main(submission: Path, assignment: Path, local: bool, timeout: int):
             is_timeout = result.timeout
             oom = result.oom_killed
 
-        # 6. Report results
-        click.echo("\n--- Execution Output ---")
-        if stdout:
-            click.echo(stdout.strip())
-        if stderr:
-            click.echo(f"Errors/Logs:\n{stderr.strip()}", err=True)
+        elapsed = round(time.perf_counter() - start_time, 3)
 
-        click.echo("\n--- Final Verdict ---")
+        # 6. Build structured report
+        score, max_score = _parse_score(stdout)
         if is_timeout:
-            click.echo("Verdict: TIME LIMIT EXCEEDED (Timeout)")
-            sys.exit(1)
+            status = "TIME_LIMIT_EXCEEDED"
         elif oom:
-            click.echo("Verdict: MEMORY LIMIT EXCEEDED (OOM)")
-            sys.exit(1)
+            status = "MEMORY_LIMIT_EXCEEDED"
         elif exit_code == 0:
-            click.echo("Verdict: ALL TESTS PASSED (100/100)")
-            sys.exit(0)
+            status = "PASSED"
         else:
-            click.echo(f"Verdict: FAILED (Exit Code {exit_code})")
-            sys.exit(1)
+            status = "FAILED"
+
+        report = {
+            "submission": submission.name,
+            "assignment": assignment.name,
+            "mode": "local" if local else "docker",
+            "status": status,
+            "score": score if score is not None else (100.0 if exit_code == 0 else 0.0),
+            "max_score": max_score if max_score is not None else 100.0,
+            "execution_time_seconds": elapsed,
+            "exit_code": exit_code,
+            "stdout": stdout.strip(),
+            "stderr": stderr.strip(),
+        }
+
+        if output is not None:
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+
+        # 7. Output results
+        if is_json:
+            click.echo(json.dumps(report, indent=2, ensure_ascii=False))
+        else:
+            click.echo("\n--- Execution Output ---")
+            if stdout:
+                click.echo(stdout.strip())
+            if stderr:
+                click.echo(f"Errors/Logs:\n{stderr.strip()}", err=True)
+
+            click.echo("\n--- Final Verdict ---")
+            click.echo(f"Execution Time: {elapsed}s")
+            if is_timeout:
+                click.echo("Verdict: TIME LIMIT EXCEEDED (Timeout)")
+            elif oom:
+                click.echo("Verdict: MEMORY LIMIT EXCEEDED (OOM)")
+            elif exit_code == 0:
+                click.echo(f"Verdict: ALL TESTS PASSED ({report['score']:g}/{report['max_score']:g})")
+            else:
+                click.echo(f"Verdict: FAILED (Exit Code {exit_code})")
+
+        sys.exit(0 if status == "PASSED" else 1)
 
     finally:
         shutil.rmtree(temp_dir, ignore_errors=True)
