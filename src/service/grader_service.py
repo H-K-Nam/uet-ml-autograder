@@ -1,0 +1,143 @@
+"""Shared grading service orchestrating extraction, sandbox execution, and reporting."""
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+from src.evaluator import generate_runner_code
+from src.extractor import extract_code_from_notebook
+from src.sandbox import DockerSandbox
+
+
+def _parse_score(stdout: str) -> Tuple[Optional[float], Optional[float]]:
+    """Extract score and max_score from 'Final Score: X/Y' in test output."""
+    match = re.search(
+        r"Final Score:\s*([0-9]+(?:\.[0-9]+)?)\s*/\s*([0-9]+(?:\.[0-9]+)?)",
+        stdout,
+    )
+    if match:
+        return float(match.group(1)), float(match.group(2))
+    return None, None
+
+
+def list_assignments(assignments_root: Path) -> List[Dict[str, str]]:
+    """Discover valid assignments containing tests/test_suite.py."""
+    if not assignments_root.exists():
+        return []
+
+    results: List[Dict[str, str]] = []
+    for item in sorted(assignments_root.iterdir()):
+        if not item.is_dir():
+            continue
+        if not (item / "tests" / "test_suite.py").exists():
+            continue
+
+        problem_file = item / "problem.md"
+        problem_md = problem_file.read_text(encoding="utf-8") if problem_file.exists() else ""
+        first_line = problem_md.splitlines()[0].lstrip("# ").strip() if problem_md else item.name
+        results.append(
+            {
+                "id": item.name,
+                "title": first_line,
+                "problem_md": problem_md,
+            }
+        )
+    return results
+
+
+def grade_submission(
+    submission_path: Path,
+    assignment_dir: Path,
+    local: bool = False,
+    timeout: int = 30,
+    python_executable: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Grade a student submission (.py or .ipynb) against an assignment test suite.
+
+    Returns a structured dictionary with status, score, execution_time_seconds, stdout, and stderr.
+    """
+    if submission_path.suffix == ".ipynb":
+        student_code = extract_code_from_notebook(submission_path)
+    elif submission_path.suffix == ".py":
+        student_code = submission_path.read_text(encoding="utf-8")
+    else:
+        raise ValueError(f"Unsupported file extension: {submission_path.suffix}")
+
+    test_file = assignment_dir / "tests" / "test_suite.py"
+    if not test_file.exists():
+        raise FileNotFoundError(f"Missing test file: {test_file}")
+    test_code = test_file.read_text(encoding="utf-8")
+
+    runner_code = generate_runner_code(student_code, test_code)
+
+    temp_dir = Path(tempfile.mkdtemp(prefix="uet_grader_"))
+    try:
+        runner_path = temp_dir / "runner.py"
+        runner_path.write_text(runner_code, encoding="utf-8")
+
+        data_dir = assignment_dir / "data"
+        if data_dir.exists():
+            shutil.copytree(data_dir, temp_dir / "data")
+
+        is_timeout = False
+        oom = False
+        start_time = time.perf_counter()
+
+        if local:
+            py_exec = python_executable or sys.executable
+            try:
+                proc = subprocess.run(
+                    [py_exec, str(runner_path)],
+                    cwd=str(temp_dir),
+                    capture_output=True,
+                    text=True,
+                    timeout=timeout,
+                )
+                stdout = proc.stdout
+                stderr = proc.stderr
+                exit_code = proc.returncode
+            except subprocess.TimeoutExpired as e:
+                stdout = (e.stdout or "") if hasattr(e, "stdout") else ""
+                stderr = f"Process timed out after {timeout} seconds."
+                exit_code = -1
+                is_timeout = True
+        else:
+            sandbox = DockerSandbox(timeout_seconds=timeout)
+            result = sandbox.run_grading(temp_dir, runner_script="runner.py")
+            stdout = result.stdout
+            stderr = result.stderr
+            exit_code = result.exit_code
+            is_timeout = result.timeout
+            oom = result.oom_killed
+
+        elapsed = round(time.perf_counter() - start_time, 3)
+
+        score, max_score = _parse_score(stdout)
+        if is_timeout:
+            status = "TIME_LIMIT_EXCEEDED"
+        elif oom:
+            status = "MEMORY_LIMIT_EXCEEDED"
+        elif exit_code == 0:
+            status = "PASSED"
+        else:
+            status = "FAILED"
+
+        return {
+            "submission": submission_path.name,
+            "assignment": assignment_dir.name,
+            "mode": "local" if local else "docker",
+            "status": status,
+            "score": score if score is not None else (100.0 if exit_code == 0 else 0.0),
+            "max_score": max_score if max_score is not None else 100.0,
+            "execution_time_seconds": elapsed,
+            "exit_code": exit_code,
+            "stdout": stdout.strip(),
+            "stderr": stderr.strip(),
+        }
+    finally:
+        shutil.rmtree(temp_dir, ignore_errors=True)
