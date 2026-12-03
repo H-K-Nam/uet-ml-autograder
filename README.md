@@ -56,6 +56,15 @@ docker build -t uet-ml-sandbox:latest -f docker/Dockerfile.grader .
 python -m src.cli --submission path/to/student_work.ipynb --assignment assignments/01_linear_regression
 ```
 
+### 4. Khởi chạy Giao diện Web & REST API
+```bash
+# Khởi chạy FastAPI Backend (tùy chọn, mặc định cổng 8000)
+uvicorn src.web.api:app --reload
+
+# Khởi chạy Streamlit Web UI
+streamlit run src/web/app.py
+```
+
 ---
 
 ## Lộ trình phát triển (7-8 tuần)
