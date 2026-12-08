@@ -73,6 +73,23 @@ def grade_submission(
         raise FileNotFoundError(f"Missing test file: {test_file}")
     test_code = test_file.read_text(encoding="utf-8")
 
+    # Pre-flight syntax check (Compilation Error detection)
+    try:
+        compile(student_code, submission_path.name, "exec")
+    except SyntaxError as exc:
+        return {
+            "submission": submission_path.name,
+            "assignment": assignment_dir.name,
+            "mode": "local" if local else "docker",
+            "status": "COMPILATION_ERROR",
+            "score": 0.0,
+            "max_score": 100.0,
+            "execution_time_seconds": 0.0,
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": f"{type(exc).__name__}: {exc.msg} (line {exc.lineno})",
+        }
+
     runner_code = generate_runner_code(student_code, test_code)
 
     temp_dir = Path(tempfile.mkdtemp(prefix="uet_grader_"))
@@ -124,8 +141,10 @@ def grade_submission(
             status = "MEMORY_LIMIT_EXCEEDED"
         elif exit_code == 0:
             status = "PASSED"
+        elif score is not None:
+            status = "WRONG_ANSWER"
         else:
-            status = "FAILED"
+            status = "RUNTIME_ERROR"
 
         return {
             "submission": submission_path.name,

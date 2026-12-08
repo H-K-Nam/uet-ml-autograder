@@ -18,6 +18,11 @@ import numpy as np
 # Seed injection for reproducibility
 random.seed({random_seed})
 np.random.seed({random_seed})
+try:
+    import torch
+    torch.manual_seed({random_seed})
+except ImportError:
+    pass
 
 # ----------------- STUDENT SUBMISSION -----------------
 """

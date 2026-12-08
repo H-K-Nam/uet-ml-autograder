@@ -97,6 +97,12 @@ def main(
             click.echo("Verdict: TIME LIMIT EXCEEDED (Timeout)")
         elif status == "MEMORY_LIMIT_EXCEEDED":
             click.echo("Verdict: MEMORY LIMIT EXCEEDED (OOM)")
+        elif status == "COMPILATION_ERROR":
+            click.echo("Verdict: COMPILATION ERROR (Syntax Error)")
+        elif status == "RUNTIME_ERROR":
+            click.echo("Verdict: RUNTIME ERROR")
+        elif status == "WRONG_ANSWER":
+            click.echo(f"Verdict: WRONG ANSWER ({report['score']:g}/{report['max_score']:g})")
         elif status == "PASSED":
             click.echo(f"Verdict: ALL TESTS PASSED ({report['score']:g}/{report['max_score']:g})")
         else:
