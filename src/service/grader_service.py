@@ -7,6 +7,7 @@ import tempfile
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+import yaml
 
 from src.evaluator import generate_runner_code
 from src.extractor import extract_code_from_notebook
@@ -49,11 +50,26 @@ def list_assignments(assignments_root: Path) -> List[Dict[str, str]]:
     return results
 
 
+def load_assignment_config(assignment_dir: Path) -> Dict[str, Any]:
+    """Load per-assignment config.yaml with safe defaults."""
+    defaults: Dict[str, Any] = {
+        "timeout_seconds": 30,
+        "mem_limit": "512m",
+        "random_seed": 42,
+        "max_score": 100.0,
+    }
+    config_path = assignment_dir / "config.yaml"
+    if not config_path.exists():
+        return defaults
+    loaded = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+    return {**defaults, **loaded}
+
+
 def grade_submission(
     submission_path: Path,
     assignment_dir: Path,
     local: bool = False,
-    timeout: int = 30,
+    timeout: Optional[int] = None,
     python_executable: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
@@ -73,6 +89,12 @@ def grade_submission(
         raise FileNotFoundError(f"Missing test file: {test_file}")
     test_code = test_file.read_text(encoding="utf-8")
 
+    config = load_assignment_config(assignment_dir)
+    effective_timeout = timeout if timeout is not None else int(config.get("timeout_seconds", 30))
+    mem_limit = str(config.get("mem_limit", "512m"))
+    random_seed = int(config.get("random_seed", 42))
+    default_max_score = float(config.get("max_score", 100.0))
+
     # Pre-flight syntax check (Compilation Error detection)
     try:
         compile(student_code, submission_path.name, "exec")
@@ -83,14 +105,14 @@ def grade_submission(
             "mode": "local" if local else "docker",
             "status": "COMPILATION_ERROR",
             "score": 0.0,
-            "max_score": 100.0,
+            "max_score": default_max_score,
             "execution_time_seconds": 0.0,
             "exit_code": 1,
             "stdout": "",
             "stderr": f"{type(exc).__name__}: {exc.msg} (line {exc.lineno})",
         }
 
-    runner_code = generate_runner_code(student_code, test_code)
+    runner_code = generate_runner_code(student_code, test_code, random_seed=random_seed)
 
     temp_dir = Path(tempfile.mkdtemp(prefix="uet_grader_"))
     try:
@@ -113,18 +135,18 @@ def grade_submission(
                     cwd=str(temp_dir),
                     capture_output=True,
                     text=True,
-                    timeout=timeout,
+                    timeout=effective_timeout,
                 )
                 stdout = proc.stdout
                 stderr = proc.stderr
                 exit_code = proc.returncode
             except subprocess.TimeoutExpired as e:
                 stdout = (e.stdout or "") if hasattr(e, "stdout") else ""
-                stderr = f"Process timed out after {timeout} seconds."
+                stderr = f"Process timed out after {effective_timeout} seconds."
                 exit_code = -1
                 is_timeout = True
         else:
-            sandbox = DockerSandbox(timeout_seconds=timeout)
+            sandbox = DockerSandbox(mem_limit=mem_limit, timeout_seconds=effective_timeout)
             result = sandbox.run_grading(temp_dir, runner_script="runner.py")
             stdout = result.stdout
             stderr = result.stderr
@@ -151,8 +173,8 @@ def grade_submission(
             "assignment": assignment_dir.name,
             "mode": "local" if local else "docker",
             "status": status,
-            "score": score if score is not None else (100.0 if exit_code == 0 else 0.0),
-            "max_score": max_score if max_score is not None else 100.0,
+            "score": score if score is not None else (default_max_score if exit_code == 0 else 0.0),
+            "max_score": max_score if max_score is not None else default_max_score,
             "execution_time_seconds": elapsed,
             "exit_code": exit_code,
             "stdout": stdout.strip(),

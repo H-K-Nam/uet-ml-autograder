@@ -1,0 +1,17 @@
+assignment_id: 02_knn_decision_tree
+timeout_seconds: 20
+mem_limit: 512m
+random_seed: 42
+max_score: 100
+metrics:
+  primary: macro_f1
+  thresholds:
+    - min: 0.80
+      points: 70
+      label: EXCELLENT
+    - min: 0.70
+      points: 50
+      label: GOOD
+    - min: 0.60
+      points: 30
+      label: PASS

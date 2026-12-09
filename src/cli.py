@@ -32,9 +32,9 @@ from src.service import grade_submission
 @click.option(
     "--timeout",
     "-t",
-    default=30,
+    default=None,
     type=int,
-    help="Execution timeout in seconds (default 30s).",
+    help="Execution timeout in seconds (overrides assignment config.yaml).",
 )
 @click.option(
     "--format",
@@ -54,7 +54,7 @@ def main(
     submission: Path,
     assignment: Path,
     local: bool,
-    timeout: int,
+    timeout: Optional[int],
     output_format: str,
     output: Optional[Path],
 ):
