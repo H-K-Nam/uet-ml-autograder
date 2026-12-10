@@ -68,6 +68,9 @@ if uploaded_file is not None and st.button("Chấm bài", type="primary"):
                 files={"file": (uploaded_file.name, uploaded_file.getvalue())},
                 timeout=timeout + 15,
             )
+            if not resp.ok:
+                st.error(f"Lỗi API ({resp.status_code}): {resp.text}")
+                st.stop()
             report = resp.json()
         else:
             with tempfile.TemporaryDirectory(prefix="uet_ui_") as tmp:
@@ -81,13 +84,15 @@ if uploaded_file is not None and st.button("Chấm bài", type="primary"):
                 )
 
     st.divider()
-    col1, col2, col3 = st.columns(3)
+    col1, col2, col3, col4 = st.columns(4)
     col1.metric("Trạng thái", report.get("status", "UNKNOWN"))
     col2.metric(
         "Điểm số",
         f"{report.get('score', 0):g} / {report.get('max_score', 100):g}",
     )
     col3.metric("Thời gian chạy", f"{report.get('execution_time_seconds', 0)}s")
+    peak_mem = report.get("peak_memory_mb")
+    col4.metric("RAM đỉnh (Peak)", f"{peak_mem:.2f} MB" if peak_mem is not None else "N/A")
 
     if report.get("status") == "PASSED":
         st.success("Chúc mừng! Bài nộp đã vượt qua toàn bộ kiểm thử.")

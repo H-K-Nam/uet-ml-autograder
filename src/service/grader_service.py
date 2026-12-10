@@ -25,6 +25,21 @@ def _parse_score(stdout: str) -> Tuple[Optional[float], Optional[float]]:
     return None, None
 
 
+def _extract_peak_memory(stdout: str) -> Tuple[Optional[float], str]:
+    """Extract internal peak memory marker from stdout and return cleaned stdout."""
+    peak_mb: Optional[float] = None
+    cleaned_lines: List[str] = []
+    for line in stdout.splitlines():
+        if line.startswith("__UET_PEAK_MEM_MB__:"):
+            try:
+                peak_mb = float(line.split(":", 1)[1].strip())
+            except ValueError:
+                pass
+        else:
+            cleaned_lines.append(line)
+    return peak_mb, "\n".join(cleaned_lines)
+
+
 def list_assignments(assignments_root: Path) -> List[Dict[str, str]]:
     """Discover valid assignments containing tests/test_suite.py."""
     if not assignments_root.exists():
@@ -107,6 +122,7 @@ def grade_submission(
             "score": 0.0,
             "max_score": default_max_score,
             "execution_time_seconds": 0.0,
+            "peak_memory_mb": 0.0,
             "exit_code": 1,
             "stdout": "",
             "stderr": f"{type(exc).__name__}: {exc.msg} (line {exc.lineno})",
@@ -155,8 +171,9 @@ def grade_submission(
             oom = result.oom_killed
 
         elapsed = round(time.perf_counter() - start_time, 3)
+        peak_memory_mb, cleaned_stdout = _extract_peak_memory(stdout)
 
-        score, max_score = _parse_score(stdout)
+        score, max_score = _parse_score(cleaned_stdout)
         if is_timeout:
             status = "TIME_LIMIT_EXCEEDED"
         elif oom:
@@ -176,8 +193,9 @@ def grade_submission(
             "score": score if score is not None else (default_max_score if exit_code == 0 else 0.0),
             "max_score": max_score if max_score is not None else default_max_score,
             "execution_time_seconds": elapsed,
+            "peak_memory_mb": peak_memory_mb,
             "exit_code": exit_code,
-            "stdout": stdout.strip(),
+            "stdout": cleaned_stdout.strip(),
             "stderr": stderr.strip(),
         }
     finally:
