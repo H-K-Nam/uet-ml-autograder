@@ -12,3 +12,14 @@ def fit_linear_regression(X, y):
     # Normal equation: w = (X^T X)^-1 X^T y
     w = np.linalg.pinv(X_b.T @ X_b) @ X_b.T @ y
     return w
+
+
+def gradient_descent(X, y, lr=0.02, epochs=2000):
+    N, D = X.shape
+    X_b = np.hstack([np.ones((N, 1)), X])
+    w = np.zeros(D + 1)
+    for _ in range(epochs):
+        y_pred = X_b @ w
+        grad = (2.0 / N) * (X_b.T @ (y_pred - y))
+        w = w - lr * grad
+    return w
