@@ -7,6 +7,7 @@ import tempfile
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+import yaml
 
 from src.evaluator import generate_runner_code
 from src.extractor import extract_code_from_notebook
@@ -22,6 +23,21 @@ def _parse_score(stdout: str) -> Tuple[Optional[float], Optional[float]]:
     if match:
         return float(match.group(1)), float(match.group(2))
     return None, None
+
+
+def _extract_peak_memory(stdout: str) -> Tuple[Optional[float], str]:
+    """Extract internal peak memory marker from stdout and return cleaned stdout."""
+    peak_mb: Optional[float] = None
+    cleaned_lines: List[str] = []
+    for line in stdout.splitlines():
+        if line.startswith("__UET_PEAK_MEM_MB__:"):
+            try:
+                peak_mb = float(line.split(":", 1)[1].strip())
+            except ValueError:
+                pass
+        else:
+            cleaned_lines.append(line)
+    return peak_mb, "\n".join(cleaned_lines)
 
 
 def list_assignments(assignments_root: Path) -> List[Dict[str, str]]:
@@ -49,11 +65,26 @@ def list_assignments(assignments_root: Path) -> List[Dict[str, str]]:
     return results
 
 
+def load_assignment_config(assignment_dir: Path) -> Dict[str, Any]:
+    """Load per-assignment config.yaml with safe defaults."""
+    defaults: Dict[str, Any] = {
+        "timeout_seconds": 30,
+        "mem_limit": "512m",
+        "random_seed": 42,
+        "max_score": 100.0,
+    }
+    config_path = assignment_dir / "config.yaml"
+    if not config_path.exists():
+        return defaults
+    loaded = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+    return {**defaults, **loaded}
+
+
 def grade_submission(
     submission_path: Path,
     assignment_dir: Path,
     local: bool = False,
-    timeout: int = 30,
+    timeout: Optional[int] = None,
     python_executable: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
@@ -73,7 +104,31 @@ def grade_submission(
         raise FileNotFoundError(f"Missing test file: {test_file}")
     test_code = test_file.read_text(encoding="utf-8")
 
-    runner_code = generate_runner_code(student_code, test_code)
+    config = load_assignment_config(assignment_dir)
+    effective_timeout = timeout if timeout is not None else int(config.get("timeout_seconds", 30))
+    mem_limit = str(config.get("mem_limit", "512m"))
+    random_seed = int(config.get("random_seed", 42))
+    default_max_score = float(config.get("max_score", 100.0))
+
+    # Pre-flight syntax check (Compilation Error detection)
+    try:
+        compile(student_code, submission_path.name, "exec")
+    except SyntaxError as exc:
+        return {
+            "submission": submission_path.name,
+            "assignment": assignment_dir.name,
+            "mode": "local" if local else "docker",
+            "status": "COMPILATION_ERROR",
+            "score": 0.0,
+            "max_score": default_max_score,
+            "execution_time_seconds": 0.0,
+            "peak_memory_mb": 0.0,
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": f"{type(exc).__name__}: {exc.msg} (line {exc.lineno})",
+        }
+
+    runner_code = generate_runner_code(student_code, test_code, random_seed=random_seed)
 
     temp_dir = Path(tempfile.mkdtemp(prefix="uet_grader_"))
     try:
@@ -96,18 +151,18 @@ def grade_submission(
                     cwd=str(temp_dir),
                     capture_output=True,
                     text=True,
-                    timeout=timeout,
+                    timeout=effective_timeout,
                 )
                 stdout = proc.stdout
                 stderr = proc.stderr
                 exit_code = proc.returncode
             except subprocess.TimeoutExpired as e:
                 stdout = (e.stdout or "") if hasattr(e, "stdout") else ""
-                stderr = f"Process timed out after {timeout} seconds."
+                stderr = f"Process timed out after {effective_timeout} seconds."
                 exit_code = -1
                 is_timeout = True
         else:
-            sandbox = DockerSandbox(timeout_seconds=timeout)
+            sandbox = DockerSandbox(mem_limit=mem_limit, timeout_seconds=effective_timeout)
             result = sandbox.run_grading(temp_dir, runner_script="runner.py")
             stdout = result.stdout
             stderr = result.stderr
@@ -116,27 +171,31 @@ def grade_submission(
             oom = result.oom_killed
 
         elapsed = round(time.perf_counter() - start_time, 3)
+        peak_memory_mb, cleaned_stdout = _extract_peak_memory(stdout)
 
-        score, max_score = _parse_score(stdout)
+        score, max_score = _parse_score(cleaned_stdout)
         if is_timeout:
             status = "TIME_LIMIT_EXCEEDED"
         elif oom:
             status = "MEMORY_LIMIT_EXCEEDED"
         elif exit_code == 0:
             status = "PASSED"
+        elif score is not None:
+            status = "WRONG_ANSWER"
         else:
-            status = "FAILED"
+            status = "RUNTIME_ERROR"
 
         return {
             "submission": submission_path.name,
             "assignment": assignment_dir.name,
             "mode": "local" if local else "docker",
             "status": status,
-            "score": score if score is not None else (100.0 if exit_code == 0 else 0.0),
-            "max_score": max_score if max_score is not None else 100.0,
+            "score": score if score is not None else (default_max_score if exit_code == 0 else 0.0),
+            "max_score": max_score if max_score is not None else default_max_score,
             "execution_time_seconds": elapsed,
+            "peak_memory_mb": peak_memory_mb,
             "exit_code": exit_code,
-            "stdout": stdout.strip(),
+            "stdout": cleaned_stdout.strip(),
             "stderr": stderr.strip(),
         }
     finally:

@@ -71,9 +71,10 @@ class DockerSandbox:
             result = container.wait(timeout=self.timeout_seconds)
             exit_code = result.get("StatusCode", 1)
 
-            # Inspect to see if killed by OOM
-            container_info = container.attrs or self.client.api.inspect_container(container.id)
-            oom_killed = container_info.get("State", {}).get("OOMKilled", False)
+            # Reload container state after exit to inspect accurate OOMKilled flag
+            container.reload()
+            state = (container.attrs or {}).get("State", {})
+            oom_killed = bool(state.get("OOMKilled", False)) or exit_code == 137
 
             stdout = container.logs(stdout=True, stderr=False).decode("utf-8", errors="replace")
             stderr = container.logs(stdout=False, stderr=True).decode("utf-8", errors="replace")

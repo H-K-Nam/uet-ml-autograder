@@ -32,9 +32,9 @@ from src.service import grade_submission
 @click.option(
     "--timeout",
     "-t",
-    default=30,
+    default=None,
     type=int,
-    help="Execution timeout in seconds (default 30s).",
+    help="Execution timeout in seconds (overrides assignment config.yaml).",
 )
 @click.option(
     "--format",
@@ -54,7 +54,7 @@ def main(
     submission: Path,
     assignment: Path,
     local: bool,
-    timeout: int,
+    timeout: Optional[int],
     output_format: str,
     output: Optional[Path],
 ):
@@ -97,6 +97,12 @@ def main(
             click.echo("Verdict: TIME LIMIT EXCEEDED (Timeout)")
         elif status == "MEMORY_LIMIT_EXCEEDED":
             click.echo("Verdict: MEMORY LIMIT EXCEEDED (OOM)")
+        elif status == "COMPILATION_ERROR":
+            click.echo("Verdict: COMPILATION ERROR (Syntax Error)")
+        elif status == "RUNTIME_ERROR":
+            click.echo("Verdict: RUNTIME ERROR")
+        elif status == "WRONG_ANSWER":
+            click.echo(f"Verdict: WRONG ANSWER ({report['score']:g}/{report['max_score']:g})")
         elif status == "PASSED":
             click.echo(f"Verdict: ALL TESTS PASSED ({report['score']:g}/{report['max_score']:g})")
         else:

@@ -2,6 +2,7 @@
 import shutil
 import tempfile
 from pathlib import Path
+from typing import Optional
 import docker
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 
@@ -46,7 +47,7 @@ async def grade_endpoint(
     file: UploadFile = File(...),
     assignment_id: str = Form(...),
     mode: str = Form("docker"),
-    timeout: int = Form(30),
+    timeout: Optional[int] = Form(None),
 ):
     """Upload a .py or .ipynb submission and grade it against the selected assignment."""
     filename = file.filename or "submission.py"

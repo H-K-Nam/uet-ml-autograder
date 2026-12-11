@@ -1,0 +1,17 @@
+assignment_id: 03_sklearn_pipeline
+timeout_seconds: 30
+mem_limit: 512m
+random_seed: 42
+max_score: 100
+metrics:
+  primary: macro_f1
+  thresholds:
+    - min: 0.85
+      points: 70
+      label: EXCELLENT
+    - min: 0.75
+      points: 50
+      label: GOOD
+    - min: 0.65
+      points: 30
+      label: PASS

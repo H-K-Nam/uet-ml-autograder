@@ -1,0 +1,5 @@
+assignment_id: 01_linear_regression
+timeout_seconds: 15
+mem_limit: 512m
+random_seed: 42
+max_score: 100
