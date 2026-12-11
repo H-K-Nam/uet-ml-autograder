@@ -1,13 +1,17 @@
 """Streamlit web interface for UET ML Autograder."""
 import os
+import sys
 import tempfile
 from pathlib import Path
 import requests
 import streamlit as st
 
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
 from src.service import grade_submission, list_assignments
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ASSIGNMENTS_DIR = PROJECT_ROOT / "assignments"
 API_URL = os.getenv("AUTOGRADER_API_URL", "http://127.0.0.1:8000")
 
