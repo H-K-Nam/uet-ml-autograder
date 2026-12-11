@@ -1,76 +1,125 @@
 # UET ML Autograder (`uet-ml-autograder`)
 
-Hệ thống chấm bài tự động cho môn Học máy tại Trường Đại học Công nghệ (VNU-UET).
+Hệ thống chấm bài tự động cho môn Học máy tại Trường Đại học Công nghệ — ĐHQGHN (VNU-UET).
 
-Dự án tập trung giải quyết các bài toán đặc thù trong đánh giá mã nguồn Học máy:
-* Cô lập an toàn quá trình thực thi bằng Docker (ngắt mạng, giới hạn RAM và thời gian chạy).
-* Trích xuất và kiểm thử mã nguồn từ sổ tay Jupyter Notebook (`.ipynb`) và tệp Python (`.py`).
-* Kiểm soát tính bất định của thuật toán bằng cơ chế cố định seed ngẫu nhiên tự động.
-* Đánh giá kết quả theo cả hai hình thức: kiểm thử hàm (Unit Test) và so khớp độ đo mô hình (Accuracy, F1, MSE kèm dung sai $\epsilon$).
+Dự án giải quyết các bài toán đặc thù khi đánh giá mã nguồn Học máy:
+* **Cô lập thực thi an toàn bằng Docker:** Ngắt kết nối mạng (`network_mode="none"`), giới hạn RAM/CPU, read-only mount `/sandbox`, và timeout độc lập.
+* **Hỗ trợ song song `.py` và `.ipynb`:** Tự động bóc tách cell code theo tag (`grade` / `# GRADE_CELL` / `# BEGIN SOLUTION`) và lọc bỏ IPython magics (`%`, `!`).
+* **Kiểm soát tính bất định:** Tự động tiêm `random.seed`, `np.random.seed` (và `torch.manual_seed` nếu có) theo `config.yaml` của từng bài tập.
+* **Đánh giá định lượng & phân loại lỗi chi tiết:** Kết hợp Unit Test (`np.allclose`), đánh giá độ đo theo ngưỡng điểm (`Accuracy`, `Macro F1`, `MSE`, `MAE`, `R²`), đo Peak RAM, và phân biệt rõ `PASSED`, `COMPILATION_ERROR`, `RUNTIME_ERROR`, `WRONG_ANSWER`, `TIME_LIMIT_EXCEEDED`, `MEMORY_LIMIT_EXCEEDED`.
 
 ---
 
 ## Cấu trúc thư mục
 
-```
+```text
 uet-ml-autograder/
-├── assignments/              # Đề bài mẫu và bộ test case
-│   └── 01_linear_regression/ # Bài tập mẫu 1: Hồi quy tuyến tính
-├── docker/                   # Cấu hình môi trường thực thi trong Sandbox
-│   └── Dockerfile.grader     # Runtime image chứa Python và thư viện ML
-├── src/                      # Mã nguồn hệ thống chấm
-│   ├── extractor/            # Bóc tách code từ .ipynb và .py
-│   ├── sandbox/              # Quản lý Docker container, limits và timeout
-│   ├── evaluator/            # Logic chấm điểm, so khớp metric, seed injection
-│   └── cli.py                # Giao diện dòng lệnh thực thi bài chấm
-├── tests/                    # Unit tests cho hệ thống autograder
-├── .gitignore
-├── README.md
-└── requirements.txt
+├── assignments/                   # Bộ bài tập mẫu, dữ liệu và test suite
+│   ├── 01_linear_regression/      # Bài 1: MSE, Normal Equation & Gradient Descent (NumPy)
+│   ├── 02_knn_decision_tree/      # Bài 2: KNN & Decision Tree (Gini impurity, Macro F1)
+│   └── 03_sklearn_pipeline/       # Bài 3: Scikit-learn Pipeline xử lý dữ liệu khuyết (NaN)
+├── benchmarks/                    # Kết quả thực nghiệm tự động (results.json, summary.md)
+├── docker/
+│   └── Dockerfile.grader          # Image Sandbox (python:3.11-slim + thư viện ML, user grader)
+├── scripts/
+│   └── run_benchmark.py           # Script chạy benchmark độ trễ, Peak RAM và security probes
+├── specs/                         # Đặc tả phát triển theo Spec-Driven Development (SDD)
+├── src/
+│   ├── extractor/                 # Bóc tách mã nguồn từ .ipynb và lọc magic commands
+│   ├── evaluator/                 # Sinh runner.py, tiêm seed, tính metric và ngưỡng điểm
+│   ├── sandbox/                   # Quản lý Docker container, giới hạn tài nguyên và OOM
+│   ├── service/                   # Tầng dịch vụ dùng chung cho CLI và Web API
+│   ├── web/                       # FastAPI backend (api.py) và Streamlit UI (app.py)
+│   └── cli.py                     # Giao diện dòng lệnh
+├── tests/                         # Bộ kiểm thử tự động (pytest)
+├── pytest.ini
+├── requirements.txt
+└── README.md
 ```
 
 ---
 
 ## Yêu cầu môi trường
 
-* Hệ điều hành: Windows 10/11, Linux, hoặc macOS
-* Python: Phiên bản 3.10 trở lên
-* Docker: Docker Desktop (Windows/macOS) hoặc Docker Engine (Linux)
+* **Hệ điều hành:** Windows 10/11, Linux, hoặc macOS
+* **Python:** 3.10 trở lên
+* **Docker (tùy chọn nếu chỉ chạy thử chế độ `--local`):** Docker Desktop (Windows/macOS) hoặc Docker Engine (Linux)
 
 ---
 
-## Cài đặt và sử dụng
+## Hướng dẫn cài đặt (Trên máy mới)
 
-### 1. Cài đặt thư viện
+### Bước 1: Clone repository và tạo môi trường ảo
+
+```bash
+git clone https://github.com/H-K-Nam/uet-ml-autograder.git
+cd uet-ml-autograder
+python -m venv .venv
+```
+
+Kích hoạt môi trường ảo:
+* **Windows (PowerShell):** `.venv\Scripts\Activate.ps1`
+* **Windows (CMD):** `.venv\Scripts\activate.bat`
+* **Linux / macOS:** `source .venv/bin/activate`
+
+### Bước 2: Cài đặt thư viện
+
 ```bash
 pip install -r requirements.txt
 ```
 
-### 2. Xây dựng Docker Image cho Sandbox
+### Bước 3: Kiểm tra nhanh bằng bộ test tự động
+
+```bash
+pytest -v
+```
+
+### Bước 4: Xây dựng Docker Image cho Sandbox *(khi chạy chế độ Docker)*
+
+Đảm bảo Docker Desktop / Docker Engine đang chạy, sau đó build image:
+
 ```bash
 docker build -t uet-ml-sandbox:latest -f docker/Dockerfile.grader .
 ```
 
-### 3. Chạy chấm một bài nộp qua CLI
-```bash
-python -m src.cli --submission path/to/student_work.ipynb --assignment assignments/01_linear_regression
-```
-
-### 4. Khởi chạy Giao diện Web & REST API
-```bash
-# Khởi chạy FastAPI Backend (tùy chọn, mặc định cổng 8000)
-uvicorn src.web.api:app --reload
-
-# Khởi chạy Streamlit Web UI
-streamlit run src/web/app.py
-```
-
 ---
 
-## Lộ trình phát triển (7-8 tuần)
+## Hướng dẫn sử dụng
 
-* **Giai đoạn 1 (Tuần 1-2):** Xây dựng Core Grader v0.1 (CLI + Docker Sandbox + bóc tách notebook cơ bản).
-* **Giai đoạn 2 (Tuần 3-4):** Hoàn thiện mô đun đánh giá metric, dung sai sai số và seed injection.
-* **Giai đoạn 3 (Tuần 5):** Bổ sung giao diện web tinh gọn (FastAPI + Streamlit).
-* **Giai đoạn 4 (Tuần 6):** Chạy thực nghiệm đo đạc hiệu năng với 03 bài tập mẫu.
-* **Giai đoạn 5 (Tuần 7-8):** Hoàn thành báo cáo khoa học và slide bảo vệ.
+### 1. Chấm bài qua dòng lệnh (CLI)
+
+**Chạy trong Docker Sandbox (mặc định, khuyến nghị khi chấm chính thức):**
+```bash
+python -m src.cli --submission assignments/01_linear_regression/sample_solution_correct.ipynb --assignment assignments/01_linear_regression
+```
+
+**Chạy nhanh ở chế độ cục bộ (`--local`, không cần bật Docker):**
+```bash
+python -m src.cli --submission assignments/02_knn_decision_tree/sample_correct.ipynb --assignment assignments/02_knn_decision_tree --local
+```
+
+**Xuất báo cáo dạng JSON có cấu trúc:**
+```bash
+python -m src.cli --submission assignments/03_sklearn_pipeline/sample_correct.ipynb --assignment assignments/03_sklearn_pipeline --local --format json --output report.json
+```
+
+### 2. Khởi chạy Giao diện Web & REST API
+
+* **Cách 1 — Chạy đầy đủ 2 tầng (FastAPI + Streamlit):**
+  Mở 2 terminal (đã kích hoạt `.venv`):
+  ```bash
+  # Terminal 1: Khởi chạy FastAPI Backend (cổng 8000, Swagger docs tại http://127.0.0.1:8000/docs)
+  uvicorn src.web.api:app --reload
+
+  # Terminal 2: Khởi chạy Streamlit Web UI (mặc định http://localhost:8501)
+  streamlit run src/web/app.py
+  ```
+* **Cách 2 — Chạy nhanh chỉ với Streamlit:**
+  Nếu không bật FastAPI, `streamlit run src/web/app.py` vẫn tự động hoạt động ở chế độ *Standalone Service*.
+
+### 3. Chạy Benchmark thực nghiệm
+
+```bash
+python -m scripts.run_benchmark --runs 2 --local
+```
+Kết quả được lưu tại `benchmarks/results.json` và `benchmarks/summary.md`.
