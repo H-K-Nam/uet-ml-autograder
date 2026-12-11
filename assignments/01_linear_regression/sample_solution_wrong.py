@@ -9,3 +9,8 @@ def compute_mse(y_true, y_pred):
 def fit_linear_regression(X, y):
     # Wrong implementation: returns zeros
     return np.zeros(X.shape[1] + 1)
+
+
+def gradient_descent(X, y, lr=0.02, epochs=2000):
+    # Wrong implementation: returns zeros
+    return np.zeros(X.shape[1] + 1)
