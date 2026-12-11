@@ -30,6 +30,7 @@ def run_all_benchmarks(runs: int, local: bool) -> List[Dict[str, Any]]:
         assignment_dir = ASSIGNMENTS_DIR / assignment_id
         submission_path = assignment_dir / filename
         times: List[float] = []
+        mems: List[float] = []
         last_report: Dict[str, Any] = {}
 
         for _ in range(runs):
@@ -40,6 +41,8 @@ def run_all_benchmarks(runs: int, local: bool) -> List[Dict[str, Any]]:
                 timeout=timeout,
             )
             times.append(report["execution_time_seconds"])
+            if report.get("peak_memory_mb") is not None:
+                mems.append(report["peak_memory_mb"])
             last_report = report
 
         results.append(
@@ -55,6 +58,7 @@ def run_all_benchmarks(runs: int, local: bool) -> List[Dict[str, Any]]:
                 "std_time_s": round(statistics.stdev(times), 3) if len(times) > 1 else 0.0,
                 "min_time_s": round(min(times), 3),
                 "max_time_s": round(max(times), 3),
+                "peak_memory_mb": round(max(mems), 3) if mems else None,
             }
         )
     return results
@@ -64,14 +68,15 @@ def format_markdown_summary(results: List[Dict[str, Any]]) -> str:
     lines = [
         "# Benchmark Results Summary",
         "",
-        "| Assignment | Submission | Mode | Status | Score | Mean Time (s) | Min/Max (s) |",
+        "| Assignment | Submission | Mode | Status | Score | Mean Time (s) | Peak RAM (MB) |",
         "| :--- | :--- | :--- | :--- | :---: | :---: | :---: |",
     ]
     for r in results:
+        mem_str = f"{r['peak_memory_mb']}" if r.get("peak_memory_mb") is not None else "N/A"
         lines.append(
             f"| `{r['assignment']}` | `{r['submission']}` | {r['mode']} | "
             f"`{r['status']}` | {r['score']:g}/{r['max_score']:g} | "
-            f"{r['mean_time_s']} ± {r['std_time_s']} | {r['min_time_s']} / {r['max_time_s']} |"
+            f"{r['mean_time_s']} ± {r['std_time_s']} | {mem_str} |"
         )
     return "\n".join(lines) + "\n"
 
