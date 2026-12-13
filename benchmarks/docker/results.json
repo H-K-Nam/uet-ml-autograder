@@ -1,0 +1,170 @@
+{
+  "benchmarks": [
+    {
+      "assignment": "01_linear_regression",
+      "submission": "sample_solution_correct.py",
+      "mode": "docker",
+      "runs": 2,
+      "status": "PASSED",
+      "score": 100.0,
+      "max_score": 100.0,
+      "mean_time_s": 0.861,
+      "std_time_s": 0.15,
+      "min_time_s": 0.755,
+      "max_time_s": 0.967,
+      "peak_memory_mb": 0.007
+    },
+    {
+      "assignment": "01_linear_regression",
+      "submission": "sample_solution_correct.ipynb",
+      "mode": "docker",
+      "runs": 2,
+      "status": "PASSED",
+      "score": 100.0,
+      "max_score": 100.0,
+      "mean_time_s": 0.722,
+      "std_time_s": 0.026,
+      "min_time_s": 0.704,
+      "max_time_s": 0.741,
+      "peak_memory_mb": 0.007
+    },
+    {
+      "assignment": "01_linear_regression",
+      "submission": "sample_solution_wrong.py",
+      "mode": "docker",
+      "runs": 2,
+      "status": "WRONG_ANSWER",
+      "score": 0.0,
+      "max_score": 100.0,
+      "mean_time_s": 0.681,
+      "std_time_s": 0.001,
+      "min_time_s": 0.681,
+      "max_time_s": 0.682,
+      "peak_memory_mb": 0.012
+    },
+    {
+      "assignment": "01_linear_regression",
+      "submission": "sample_solution_timeout.py",
+      "mode": "docker",
+      "runs": 2,
+      "status": "TIME_LIMIT_EXCEEDED",
+      "score": 0.0,
+      "max_score": 100.0,
+      "mean_time_s": 3.282,
+      "std_time_s": 0.008,
+      "min_time_s": 3.277,
+      "max_time_s": 3.288,
+      "peak_memory_mb": null
+    },
+    {
+      "assignment": "02_knn_decision_tree",
+      "submission": "sample_correct.py",
+      "mode": "docker",
+      "runs": 2,
+      "status": "PASSED",
+      "score": 100.0,
+      "max_score": 100.0,
+      "mean_time_s": 3.866,
+      "std_time_s": 0.364,
+      "min_time_s": 3.609,
+      "max_time_s": 4.124,
+      "peak_memory_mb": 34.535
+    },
+    {
+      "assignment": "02_knn_decision_tree",
+      "submission": "sample_correct.ipynb",
+      "mode": "docker",
+      "runs": 2,
+      "status": "PASSED",
+      "score": 100.0,
+      "max_score": 100.0,
+      "mean_time_s": 3.598,
+      "std_time_s": 0.102,
+      "min_time_s": 3.526,
+      "max_time_s": 3.67,
+      "peak_memory_mb": 34.538
+    },
+    {
+      "assignment": "02_knn_decision_tree",
+      "submission": "sample_low_f1.py",
+      "mode": "docker",
+      "runs": 2,
+      "status": "WRONG_ANSWER",
+      "score": 40.0,
+      "max_score": 100.0,
+      "mean_time_s": 3.115,
+      "std_time_s": 0.007,
+      "min_time_s": 3.11,
+      "max_time_s": 3.12,
+      "peak_memory_mb": 34.537
+    },
+    {
+      "assignment": "03_sklearn_pipeline",
+      "submission": "sample_correct.py",
+      "mode": "docker",
+      "runs": 2,
+      "status": "PASSED",
+      "score": 100.0,
+      "max_score": 100.0,
+      "mean_time_s": 4.927,
+      "std_time_s": 0.223,
+      "min_time_s": 4.769,
+      "max_time_s": 5.085,
+      "peak_memory_mb": 59.97
+    },
+    {
+      "assignment": "03_sklearn_pipeline",
+      "submission": "sample_correct.ipynb",
+      "mode": "docker",
+      "runs": 2,
+      "status": "PASSED",
+      "score": 100.0,
+      "max_score": 100.0,
+      "mean_time_s": 4.755,
+      "std_time_s": 0.011,
+      "min_time_s": 4.747,
+      "max_time_s": 4.762,
+      "peak_memory_mb": 59.972
+    },
+    {
+      "assignment": "03_sklearn_pipeline",
+      "submission": "sample_no_preprocessing.py",
+      "mode": "docker",
+      "runs": 2,
+      "status": "WRONG_ANSWER",
+      "score": 0.0,
+      "max_score": 100.0,
+      "mean_time_s": 3.202,
+      "std_time_s": 0.034,
+      "min_time_s": 3.178,
+      "max_time_s": 3.226,
+      "peak_memory_mb": 37.515
+    }
+  ],
+  "security_probes": [
+    {
+      "probe": "Syntax Error Rejection",
+      "expected": "COMPILATION_ERROR",
+      "actual": "COMPILATION_ERROR",
+      "passed": true
+    },
+    {
+      "probe": "Runtime Crash Containment",
+      "expected": "RUNTIME_ERROR",
+      "actual": "RUNTIME_ERROR",
+      "passed": true
+    },
+    {
+      "probe": "Docker Network Isolation (network_mode=none)",
+      "expected": "BLOCKED",
+      "actual": "BLOCKED: URLError",
+      "passed": true
+    },
+    {
+      "probe": "Docker Read-Only Mount (/sandbox ro)",
+      "expected": "BLOCKED",
+      "actual": "BLOCKED: OSError",
+      "passed": true
+    }
+  ]
+}
