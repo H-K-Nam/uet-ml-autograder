@@ -289,10 +289,10 @@
     <li class="toc-row toc-sub"><a href="#sec-4-1"><span class="toc-title">4.1. Môi trường và bộ bài tập thực nghiệm</span><span class="toc-dots"></span><span class="toc-page">7</span></a></li>
     <li class="toc-row toc-sub"><a href="#sec-4-2"><span class="toc-title">4.2. Kết quả kiểm thử tự động và kiểm thử giao diện</span><span class="toc-dots"></span><span class="toc-page">7</span></a></li>
     <li class="toc-row toc-sub"><a href="#sec-4-3"><span class="toc-title">4.3. Kết quả đo đạc hiệu năng và an toàn hệ thống</span><span class="toc-dots"></span><span class="toc-page">8</span></a></li>
-    <li class="toc-row toc-sub"><a href="#sec-4-4"><span class="toc-title">4.4. Thảo luận hạn chế và hướng phát triển</span><span class="toc-dots"></span><span class="toc-page">9</span></a></li>
-    <li class="toc-row"><a href="#sec-5"><span class="toc-title"><strong>5. Kết luận</strong></span><span class="toc-dots"></span><span class="toc-page"><strong>9</strong></span></a></li>
-    <li class="toc-row"><a href="#sec-refs"><span class="toc-title"><strong>Tài liệu tham khảo</strong></span><span class="toc-dots"></span><span class="toc-page"><strong>10</strong></span></a></li>
-    <li class="toc-row"><a href="#sec-appendix"><span class="toc-title"><strong>Phụ lục: Hướng dẫn cài đặt và vận hành hệ thống</strong></span><span class="toc-dots"></span><span class="toc-page"><strong>10</strong></span></a></li>
+    <li class="toc-row toc-sub"><a href="#sec-4-4"><span class="toc-title">4.4. Thảo luận hạn chế và hướng phát triển</span><span class="toc-dots"></span><span class="toc-page">10</span></a></li>
+    <li class="toc-row"><a href="#sec-5"><span class="toc-title"><strong>5. Kết luận</strong></span><span class="toc-dots"></span><span class="toc-page"><strong>10</strong></span></a></li>
+    <li class="toc-row"><a href="#sec-refs"><span class="toc-title"><strong>Tài liệu tham khảo</strong></span><span class="toc-dots"></span><span class="toc-page"><strong>11</strong></span></a></li>
+    <li class="toc-row"><a href="#sec-appendix"><span class="toc-title"><strong>Phụ lục: Hướng dẫn cài đặt và vận hành hệ thống</strong></span><span class="toc-dots"></span><span class="toc-page"><strong>11</strong></span></a></li>
   </ul>
 </div>
 
@@ -412,7 +412,12 @@
 
 <h2 id="sec-4-2">4.2. Kết quả kiểm thử tự động và kiểm thử giao diện</h2>
 <p>Bộ kiểm thử tự động gồm 20 kịch bản đơn vị và tích hợp viết bằng pytest đã vượt qua toàn bộ với tỷ lệ thành công 100 phần trăm trong thời gian 8,99 giây. Các kịch bản bao phủ đầy đủ mô đun bóc tách sổ tay, tiêm seed ngẫu nhiên, tính toán độ đo, chấm điểm theo ngưỡng, cấu hình YAML, kiểm tra cả năm trạng thái lỗi và kiểm thử các điểm cuối của FastAPI.</p>
-<p>Trong phiên kiểm thử trực tiếp trên trình duyệt với giao diện Streamlit kết nối tới FastAPI cho bài nộp sổ tay của Bài tập 2, hệ thống hiển thị chính xác trạng thái đạt, điểm số 100 trên 100, thời gian thực thi 4,859 giây, bộ nhớ đỉnh 86,55 MB cùng bảng ma trận nhầm lẫn hoàn chỉnh.</p>
+<p>Trong phiên kiểm thử trực tiếp trên trình duyệt với giao diện Streamlit kết nối tới FastAPI cho bài nộp sổ tay của Bài tập 2, hệ thống hiển thị chính xác trạng thái đạt, điểm số 100 trên 100, thời gian thực thi 4,859 giây, bộ nhớ đỉnh 86,55 MB cùng bảng ma trận nhầm lẫn hoàn chỉnh như minh họa ở Hình 2.</p>
+
+<div class="diagram-box">
+  <img src="images/streamlit_demo_result.png" alt="Kết quả chấm bài thực tế trên giao diện Web Streamlit" style="width: 92%; border: 1px solid #bfbfbf;" />
+</div>
+<div class="caption">Hình 2: Kết quả chấm bài thực tế trên giao diện Web Streamlit kết nối FastAPI.</div>
 
 <h2 id="sec-4-3">4.3. Kết quả đo đạc hiệu năng và an toàn hệ thống</h2>
 <p>Mỗi kịch bản trên ba bài tập mẫu được chạy lặp lại hai lần ở cả hai chế độ cục bộ và Docker Sandbox để ghi nhận thời gian thực thi trung bình và bộ nhớ đỉnh. Kết quả tổng hợp được trình bày trong Bảng 1.</p>

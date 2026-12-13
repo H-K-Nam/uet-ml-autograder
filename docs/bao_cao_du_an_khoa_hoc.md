@@ -131,7 +131,11 @@ Nhóm nghiên cứu đã xây dựng bộ ba bài tập mẫu đại diện cho 
 
 Bộ kiểm thử tự động gồm 20 kịch bản đơn vị và tích hợp viết bằng pytest đã vượt qua toàn bộ với tỷ lệ thành công 100 phần trăm trong thời gian 8,99 giây. Các kịch bản bao phủ đầy đủ mô đun bóc tách sổ tay, tiêm seed ngẫu nhiên, tính toán độ đo, chấm điểm theo ngưỡng, cấu hình YAML, kiểm tra cả năm trạng thái lỗi và kiểm thử các điểm cuối của FastAPI.
 
-Trong phiên kiểm thử trực tiếp trên trình duyệt với giao diện Streamlit kết nối tới FastAPI cho bài nộp sổ tay của Bài tập 2, hệ thống hiển thị chính xác trạng thái đạt, điểm số 100 trên 100, thời gian thực thi 4,859 giây, bộ nhớ đỉnh 86,55 MB cùng bảng ma trận nhầm lẫn hoàn chỉnh.
+Trong phiên kiểm thử trực tiếp trên trình duyệt với giao diện Streamlit kết nối tới FastAPI cho bài nộp sổ tay của Bài tập 2, hệ thống hiển thị chính xác trạng thái đạt, điểm số 100 trên 100, thời gian thực thi 4,859 giây, bộ nhớ đỉnh 86,55 MB cùng bảng ma trận nhầm lẫn hoàn chỉnh (Hình 2).
+
+![Kết quả chấm bài thực tế trên giao diện Web Streamlit](images/streamlit_demo_result.png)
+
+*Hình 2: Kết quả chấm bài thực tế trên giao diện Web Streamlit kết nối FastAPI.*
 
 ### 4.3. Kết quả đo đạc hiệu năng và an toàn hệ thống
 
