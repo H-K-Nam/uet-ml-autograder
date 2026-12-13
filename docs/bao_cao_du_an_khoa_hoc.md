@@ -6,11 +6,11 @@
 
 **Đơn vị:** Trường Đại học Công nghệ, Đại học Quốc gia Hà Nội
 
-**Giảng viên hướng dẫn:** TS. Nguyễn Ngọc Dũng
+**Giảng viên hướng dẫn:** TS. Nghiêm Nguyễn Việt Dũng
 
-**Sinh viên thực hiện:** [Họ và tên sinh viên]
+**Sinh viên thực hiện:** Hoàng Khánh Nam
 
-**Mã số sinh viên:** [Mã số sinh viên]
+**Mã số sinh viên:** 23021640
 
 ---
 
@@ -183,17 +183,17 @@ Kết quả kiểm thử tự động đạt 20 trên 20 kịch bản thành cô
 
 ## Tài liệu tham khảo
 
-Docker Inc. (2024) *Docker SDK for Python Documentation*. Có tại: https://docker-py.readthedocs.io (Truy cập: 13/12/2026).
+Docker Inc. (2024) *Docker SDK for Python Documentation*. Available at: https://docker-py.readthedocs.io.
 
-FastAPI (2024) *FastAPI Documentation*. Có tại: https://fastapi.tiangolo.com (Truy cập: 13/12/2026).
+FastAPI (2024) *FastAPI Documentation*. Available at: https://fastapi.tiangolo.com.
 
-Pedregosa, F. et al. (2011) 'Scikit-learn: Machine Learning in Python', *Journal of Machine Learning Research*, 12, tr. 2825-2830.
+Pedregosa, F. et al. (2011) 'Scikit-learn: Machine Learning in Python', *Journal of Machine Learning Research*, 12, pp. 2825-2830.
 
-Project Jupyter (2024) *nbformat Documentation*. Có tại: https://nbformat.readthedocs.io (Truy cập: 13/12/2026).
+Project Jupyter (2024) *nbformat Documentation*. Available at: https://nbformat.readthedocs.io.
 
-Streamlit (2024) *Streamlit Documentation*. Có tại: https://docs.streamlit.io (Truy cập: 13/12/2026).
+Streamlit (2024) *Streamlit Documentation*. Available at: https://docs.streamlit.io.
 
-UC Berkeley Data Science Education Program (2024) *Otter-Grader Documentation*. Có tại: https://otter-grader.readthedocs.io (Truy cập: 13/12/2026).
+UC Berkeley Data Science Education Program (2024) *Otter-Grader Documentation*. Available at: https://otter-grader.readthedocs.io.
 
 ---
 
