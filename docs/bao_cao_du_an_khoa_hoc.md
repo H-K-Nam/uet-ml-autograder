@@ -183,11 +183,17 @@ Kết quả kiểm thử tự động đạt 20 trên 20 kịch bản thành cô
 
 ## Tài liệu tham khảo
 
-1. UC Berkeley Data Science Education Program. Otter-Grader Documentation. Truy cập tại https://otter-grader.readthedocs.io
-2. Docker Inc. Docker SDK for Python Documentation. Truy cập tại https://docker-py.readthedocs.io
-3. Pedregosa et al. Scikit-learn: Machine Learning in Python. Journal of Machine Learning Research, 12, 2825-2830, 2011.
-4. Project Jupyter. nbformat Documentation. Truy cập tại https://nbformat.readthedocs.io
-5. FastAPI & Streamlit Official Documentation. Truy cập tại https://fastapi.tiangolo.com và https://docs.streamlit.io
+Docker Inc. (2024) *Docker SDK for Python Documentation*. Có tại: https://docker-py.readthedocs.io (Truy cập: 13/12/2026).
+
+FastAPI (2024) *FastAPI Documentation*. Có tại: https://fastapi.tiangolo.com (Truy cập: 13/12/2026).
+
+Pedregosa, F. et al. (2011) 'Scikit-learn: Machine Learning in Python', *Journal of Machine Learning Research*, 12, tr. 2825-2830.
+
+Project Jupyter (2024) *nbformat Documentation*. Có tại: https://nbformat.readthedocs.io (Truy cập: 13/12/2026).
+
+Streamlit (2024) *Streamlit Documentation*. Có tại: https://docs.streamlit.io (Truy cập: 13/12/2026).
+
+UC Berkeley Data Science Education Program (2024) *Otter-Grader Documentation*. Có tại: https://otter-grader.readthedocs.io (Truy cập: 13/12/2026).
 
 ---
 

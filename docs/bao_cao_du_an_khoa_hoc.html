@@ -193,6 +193,14 @@
 
   .refs-list {
     text-align: left;
+    list-style: none;
+    padding-left: 0;
+  }
+
+  .refs-list li {
+    padding-left: 24pt;
+    text-indent: -24pt;
+    margin-bottom: 6pt;
   }
 </style>
 </head>
@@ -271,7 +279,7 @@
 <p>Thứ tư, quá trình thực thi mã nguồn Học máy tiêu tốn nhiều tài nguyên tính toán và tiềm ẩn rủi ro mất an toàn hệ thống. Sinh viên có thể vô tình viết vòng lặp vô hạn, cấp phát mảng vượt quá bộ nhớ vật lý hoặc thực hiện truy vấn mạng ra bên ngoài để gian lận kết quả.</p>
 
 <h2>1.2. Khảo sát hiện trạng và khoảng trống kỹ thuật</h2>
-<p>Trên thế giới, một số nền tảng chấm bài tự động phổ biến gồm Gradescope và Otter-Grader do Đại học UC Berkeley phát triển. Gradescope là dịch vụ thương mại đóng mã nguồn, khó tùy biến cho hạ tầng nội bộ của bộ môn. Otter-Grader hỗ trợ tốt sổ tay Jupyter nhưng có kiến trúc phức tạp với nhiều phụ thuộc phần mềm, đòi hỏi cấu hình sâu khi muốn ngắt hoàn toàn kết nối mạng và kiểm soát chi tiết giới hạn bộ nhớ trên từng container.</p>
+<p>Trên thế giới, một số nền tảng chấm bài tự động phổ biến gồm Gradescope và Otter-Grader do Đại học UC Berkeley phát triển (UC Berkeley Data Science Education Program, 2024). Gradescope là dịch vụ thương mại đóng mã nguồn, khó tùy biến cho hạ tầng nội bộ của bộ môn. Otter-Grader hỗ trợ tốt sổ tay Jupyter nhưng có kiến trúc phức tạp với nhiều phụ thuộc phần mềm, đòi hỏi cấu hình sâu khi muốn ngắt hoàn toàn kết nối mạng và kiểm soát chi tiết giới hạn bộ nhớ trên từng container.</p>
 <p>Từ thực tế đó, đề tài lựa chọn hướng tự thiết kế và cài đặt một lõi chấm bài tinh gọn bằng ngôn ngữ Python kết hợp trực tiếp với Docker SDK. Giải pháp này giúp làm chủ hoàn toàn quy trình trích xuất mã nguồn, cô lập tài nguyên thực thi và tích hợp linh hoạt giao diện web phục vụ giảng dạy tại Trường Đại học Công nghệ.</p>
 
 <h2>1.3. Mục tiêu và phạm vi đề tài</h2>
@@ -348,21 +356,21 @@
 <h1>3. Cài đặt Hệ thống</h1>
 
 <h2>3.1. Mô đun trích xuất mã nguồn Jupyter Notebook</h2>
-<p>Mô đun trích xuất được cài đặt bằng thư viện nbformat để đọc sổ tay theo chuẩn phiên bản 4. Hệ thống chỉ thu thập các khối mã nguồn có gắn thẻ metadata grade hoặc chứa chú thích đánh dấu quy ước trong mã nguồn. Đối với từng dòng lệnh trong khối mã được chọn, bộ lọc tự động nhận diện và vô hiệu hóa các lệnh ma thuật bắt đầu bằng ký tự phần trăm hoặc dấu chấm than nhằm ngăn chặn lỗi cú pháp khi thực thi bằng trình thông dịch Python tiêu chuẩn.</p>
+<p>Mô đun trích xuất được cài đặt bằng thư viện nbformat để đọc sổ tay theo chuẩn phiên bản 4 (Project Jupyter, 2024). Hệ thống chỉ thu thập các khối mã nguồn có gắn thẻ metadata grade hoặc chứa chú thích đánh dấu quy ước trong mã nguồn. Đối với từng dòng lệnh trong khối mã được chọn, bộ lọc tự động nhận diện và vô hiệu hóa các lệnh ma thuật bắt đầu bằng ký tự phần trăm hoặc dấu chấm than nhằm ngăn chặn lỗi cú pháp khi thực thi bằng trình thông dịch Python tiêu chuẩn.</p>
 
 <h2>3.2. Mô đun sinh kịch bản và kiểm soát tính tất định</h2>
 <p>Trước khi thực thi, mô đun sinh kịch bản ghép nối phần đầu kiểm soát môi trường, mã nguồn đã trích xuất của sinh viên và bộ kiểm thử của giảng viên thành một tệp thực thi duy nhất. Phần đầu tự động khởi tạo giá trị seed cố định mặc định bằng 42 cho thư viện chuẩn random, thư viện NumPy và thư viện PyTorch nếu được cài đặt trong môi trường. Đồng thời, hệ thống kích hoạt thư viện tracemalloc kết hợp cơ chế ghi nhận khi thoát tiến trình để đo lượng bộ nhớ đỉnh tiêu thụ trong quá trình chạy mà không làm ảnh hưởng đến đầu ra chuẩn của bài nộp.</p>
 
 <h2>3.3. Mô đun đánh giá độ đo định lượng</h2>
-<p>Mô đun đánh giá độ đo cung cấp các hàm tính toán chuẩn hóa cho cả hai nhóm bài toán chính. Đối với bài toán phân loại, hệ thống tính toán các chỉ số Accuracy, Precision, Recall và Macro F1 dựa trên thư viện Scikit-learn, đồng thời sinh bảng ma trận nhầm lẫn dạng văn bản giúp sinh viên quan sát chi tiết sai sót giữa các lớp. Đối với bài toán hồi quy, hệ thống tính toán các chỉ số MSE, MAE và hệ số xác định R2. Cơ chế chấm điểm bậc thang cho phép giảng viên định nghĩa nhiều mức ngưỡng điểm khác nhau cho cả tiêu chí càng lớn càng tốt và càng nhỏ càng tốt.</p>
+<p>Mô đun đánh giá độ đo cung cấp các hàm tính toán chuẩn hóa cho cả hai nhóm bài toán chính. Đối với bài toán phân loại, hệ thống tính toán các chỉ số Accuracy, Precision, Recall và Macro F1 dựa trên thư viện Scikit-learn (Pedregosa et al., 2011), đồng thời sinh bảng ma trận nhầm lẫn dạng văn bản giúp sinh viên quan sát chi tiết sai sót giữa các lớp. Đối với bài toán hồi quy, hệ thống tính toán các chỉ số MSE, MAE và hệ số xác định R2. Cơ chế chấm điểm bậc thang cho phép giảng viên định nghĩa nhiều mức ngưỡng điểm khác nhau cho cả tiêu chí càng lớn càng tốt và càng nhỏ càng tốt.</p>
 
 <h2>3.4. Mô đun quản lý Docker Sandbox</h2>
-<p>Môi trường thực thi cách ly được xây dựng trên nền image Python 3.11 tối giản, cài đặt sẵn các thư viện khoa học chuẩn và thiết lập tài khoản người dùng không đặc quyền để hạn chế rủi ro leo thang đặc quyền. Khi khởi tạo container qua thư viện Docker SDK, hệ thống áp dụng đồng thời bốn lớp bảo vệ gồm vô hiệu hóa hoàn toàn card mạng, gắn thư mục bài làm ở chế độ chỉ đọc, giới hạn dung lượng bộ nhớ RAM và bộ nhớ hoán đổi tối đa 512 MB, và giới hạn tài nguyên xử lý ở mức một nhân CPU.</p>
+<p>Môi trường thực thi cách ly được xây dựng trên nền image Python 3.11 tối giản, cài đặt sẵn các thư viện khoa học chuẩn và thiết lập tài khoản người dùng không đặc quyền để hạn chế rủi ro leo thang đặc quyền. Khi khởi tạo container qua thư viện Docker SDK (Docker Inc., 2024), hệ thống áp dụng đồng thời bốn lớp bảo vệ gồm vô hiệu hóa hoàn toàn card mạng, gắn thư mục bài làm ở chế độ chỉ đọc, giới hạn dung lượng bộ nhớ RAM và bộ nhớ hoán đổi tối đa 512 MB, và giới hạn tài nguyên xử lý ở mức một nhân CPU.</p>
 <p>Sau khi lệnh chờ kết thúc, hệ thống thực hiện tải lại trạng thái mới nhất của container trước khi kiểm tra cờ tràn bộ nhớ và mã thoát hệ thống nhằm đảm bảo phát hiện chính xác các trường hợp bị nhân hệ điều hành ngắt do cấp phát vượt ngưỡng RAM. Toàn bộ container tạm thời đều được thu hồi và xóa bỏ ngay trong khối dọn dẹp sau khi lấy xong nhật ký thực thi.</p>
 
 <h2>3.5. Tầng dịch vụ dùng chung, API và giao diện Web</h2>
 <p>Tầng dịch vụ dùng chung thống nhất toàn bộ quy trình chấm bài giữa công cụ dòng lệnh CLI và máy chủ FastAPI. Giao diện dòng lệnh hỗ trợ tùy chọn đường dẫn bài nộp, thư mục bài tập, chế độ chạy cục bộ dự phòng, giới hạn thời gian và xuất báo cáo định dạng JSON có cấu trúc.</p>
-<p>Máy chủ FastAPI cung cấp ba điểm cuối chính gồm kiểm tra trạng thái kết nối Docker, liệt kê danh sách bài tập kèm nội dung đề bài, và tiếp nhận tệp bài nộp để chấm điểm. Giao diện web xây dựng bằng Streamlit tự động kết nối tới máy chủ FastAPI hoặc chuyển sang gọi trực tiếp tầng dịch vụ ở chế độ độc lập, hiển thị trực quan trạng thái, điểm số, thời gian chạy, bộ nhớ đỉnh và nhật ký chi tiết của từng bài kiểm thử.</p>
+<p>Máy chủ FastAPI (FastAPI, 2024) cung cấp ba điểm cuối chính gồm kiểm tra trạng thái kết nối Docker, liệt kê danh sách bài tập kèm nội dung đề bài, và tiếp nhận tệp bài nộp để chấm điểm. Giao diện web xây dựng bằng Streamlit (Streamlit, 2024) tự động kết nối tới máy chủ FastAPI hoặc chuyển sang gọi trực tiếp tầng dịch vụ ở chế độ độc lập, hiển thị trực quan trạng thái, điểm số, thời gian chạy, bộ nhớ đỉnh và nhật ký chi tiết của từng bài kiểm thử.</p>
 
 <h1>4. Thực nghiệm và Đánh giá</h1>
 
@@ -539,13 +547,14 @@
 <p>Kết quả kiểm thử tự động đạt 20 trên 20 kịch bản thành công, bộ số liệu thực nghiệm trên cả ba bài tập mẫu chứng minh tính ổn định về độ trễ, mức tiêu thụ bộ nhớ hợp lý và khả năng ngăn chặn triệt để các rủi ro truy cập mạng cũng như ghi đè hệ thống tệp. Toàn bộ mã nguồn, tài liệu đặc tả và kết quả benchmark đã được quản lý chặt chẽ theo quy trình phát triển dựa trên đặc tả và sẵn sàng triển khai thử nghiệm cho hoạt động giảng dạy thực tế.</p>
 
 <h1>Tài liệu tham khảo</h1>
-<ol class="refs-list">
-  <li>UC Berkeley Data Science Education Program. Otter-Grader Documentation. Truy cập tại https://otter-grader.readthedocs.io</li>
-  <li>Docker Inc. Docker SDK for Python Documentation. Truy cập tại https://docker-py.readthedocs.io</li>
-  <li>Pedregosa et al. Scikit-learn: Machine Learning in Python. Journal of Machine Learning Research, 12, 2825-2830, 2011.</li>
-  <li>Project Jupyter. nbformat Documentation. Truy cập tại https://nbformat.readthedocs.io</li>
-  <li>FastAPI &amp; Streamlit Official Documentation. Truy cập tại https://fastapi.tiangolo.com và https://docs.streamlit.io</li>
-</ol>
+<ul class="refs-list">
+  <li>Docker Inc. (2024) <em>Docker SDK for Python Documentation</em>. Có tại: https://docker-py.readthedocs.io (Truy cập: 13/12/2026).</li>
+  <li>FastAPI (2024) <em>FastAPI Documentation</em>. Có tại: https://fastapi.tiangolo.com (Truy cập: 13/12/2026).</li>
+  <li>Pedregosa, F. et al. (2011) 'Scikit-learn: Machine Learning in Python', <em>Journal of Machine Learning Research</em>, 12, tr. 2825-2830.</li>
+  <li>Project Jupyter (2024) <em>nbformat Documentation</em>. Có tại: https://nbformat.readthedocs.io (Truy cập: 13/12/2026).</li>
+  <li>Streamlit (2024) <em>Streamlit Documentation</em>. Có tại: https://docs.streamlit.io (Truy cập: 13/12/2026).</li>
+  <li>UC Berkeley Data Science Education Program (2024) <em>Otter-Grader Documentation</em>. Có tại: https://otter-grader.readthedocs.io (Truy cập: 13/12/2026).</li>
+</ul>
 
 <h1>Phụ lục: Hướng dẫn cài đặt và vận hành hệ thống</h1>
 <p>1. Tạo môi trường ảo và cài đặt thư viện phụ thuộc:</p>
